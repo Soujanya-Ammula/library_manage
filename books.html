@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Collection - Digital Library</title>
+    <link rel="stylesheet" href="books-styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <i class="fas fa-book-open"></i>
+                <span>Digital Library</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="landing.html" class="nav-link">Home</a></li>
+                <li><a href="books.html" class="nav-link">Books</a></li>
+                <li><a href="index.html" class="nav-link">Manage</a></li>
+            </ul>
+            <div class="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <header class="page-header">
+            <h1>📚 Book Collection</h1>
+            <p>Explore our comprehensive collection of books</p>
+            <div class="header-actions">
+                <button class="btn-secondary back-btn" onclick="window.history.back()">
+                    <i class="fas fa-arrow-left"></i> Back
+                </button>
+                <a href="landing.html" class="btn-secondary">
+                    <i class="fas fa-home"></i> Home
+                </a>
+                <a href="index.html" class="btn-primary">
+                    <i class="fas fa-plus"></i> Add New Book
+                </a>
+            </div>
+        </header>
+
+        <div class="stats-overview">
+            <div class="stat-card">
+                <i class="fas fa-books"></i>
+                <div class="stat-number" id="totalBooks">0</div>
+                <div class="stat-label">Total Books</div>
+            </div>
+            <div class="stat-card available">
+                <i class="fas fa-check-circle"></i>
+                <div class="stat-number" id="availableBooks">0</div>
+                <div class="stat-label">Available</div>
+            </div>
+            <div class="stat-card borrowed">
+                <i class="fas fa-book-reader"></i>
+                <div class="stat-number" id="borrowedBooks">0</div>
+                <div class="stat-label">Borrowed</div>
+            </div>
+        </div>
+
+        <div class="view-controls">
+            <div class="view-tabs">
+                <button class="tab-btn active" data-view="all">
+                    <i class="fas fa-list"></i> All Books
+                </button>
+                <button class="tab-btn" data-view="available">
+                    <i class="fas fa-check"></i> Available
+                </button>
+                <button class="tab-btn" data-view="borrowed">
+                    <i class="fas fa-book-open"></i> Borrowed
+                </button>
+            </div>
+            <div class="search-filter">
+                <div class="search-bar">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Search books...">
+                </div>
+                <select id="categoryFilter">
+                    <option value="all">All Categories</option>
+                    <option value="technical">Technical</option>
+                    <option value="fiction">Fiction</option>
+                    <option value="classics">Classics</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="booksContainer" class="books-container">
+            <div class="loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Loading books...</p>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 Digital Library. Built with ❤️ for students and book lovers.</p>
+        </div>
+    </footer>
+
+    <script src="navigation.js"></script>
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const BooksCollection = () => {
+            const [books, setBooks] = useState([]);
+            const [filteredBooks, setFilteredBooks] = useState([]);
+            const [currentView, setCurrentView] = useState('all');
+            const [searchTerm, setSearchTerm] = useState('');
+            const [categoryFilter, setCategoryFilter] = useState('all');
+            const [loading, setLoading] = useState(true);
+
+            useEffect(() => {
+                loadBooks();
+            }, []);
+
+            useEffect(() => {
+                filterBooks();
+            }, [books, currentView, searchTerm, categoryFilter]);
+
+            const loadBooks = () => {
+                const storedBooks = localStorage.getItem('libraryBooks');
+                if (storedBooks) {
+                    setBooks(JSON.parse(storedBooks));
+                } else {
+                    const sampleBooks = [
+                        {
+                            id: 1,
+                            title: 'Python programming',
+                            author: 'john doe',
+                            isbn: '978-0-7432-7356-5',
+                            description: 'Basics of the python.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 2,
+                            title: 'To Kill a Mockingbird',
+                            author: 'Harper Lee',
+                            isbn: '978-0-06-112008-4',
+                            description: 'A gripping tale of racial injustice and childhood innocence.',
+                            status: 'borrowed',
+                            category: 'classics'
+                        },
+                        {
+                            id: 3,
+                            title: '1984',
+                            author: 'George Orwell',
+                            isbn: '978-0-452-28423-4',
+                            description: 'A dystopian social science fiction novel.',
+                            status: 'available',
+                            category: 'classics'
+                        },
+                        {
+                            id: 4,
+                            title: 'Pride and Prejudice',
+                            author: 'Jane Austen',
+                            isbn: '978-0-14-143951-8',
+                            description: 'A romantic novel of manners written by Jane Austen.',
+                            status: 'available',
+                            category: 'classics'
+                        },
+                        {
+                            id: 5,
+                            title: 'The Catcher in the Rye',
+                            author: 'J.D. Salinger',
+                            isbn: '978-0-316-76948-0',
+                            description: 'A story about teenage rebellion and angst.',
+                            status: 'borrowed',
+                            category: 'classics'
+                        },
+                        {
+                            id: 6,
+                            title: 'Brave New World',
+                            author: 'Aldous Huxley',
+                            isbn: '978-0-06-085052-4',
+                            description: 'A dystopian novel set in a futuristic World State.',
+                            status: 'available',
+                            category: 'classics'
+                        },
+                        {
+                            id: 7,
+                            title: 'The Lord of the Rings',
+                            author: 'J.R.R. Tolkien',
+                            isbn: '978-0-544-00341-5',
+                            description: 'An epic high-fantasy novel.',
+                            status: 'borrowed',
+                            category: 'fiction'
+                        },
+                        {
+                            id: 8,
+                            title: 'Harry Potter and the Sorcerer\'s Stone',
+                            author: 'J.K. Rowling',
+                            isbn: '978-0-439-70818-8',
+                            description: 'The first book in the magical Harry Potter series.',
+                            status: 'available',
+                            category: 'fiction'
+                        },
+                        {
+                            id: 9,
+                            title: 'Data Structures and Algorithms in C++',
+                            author: 'Michael T. Goodrich',
+                            isbn: '978-0-470-63166-3',
+                            description: 'Comprehensive guide to data structures and algorithm analysis with C++ implementations.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 10,
+                            title: 'Introduction to Algorithms',
+                            author: 'Thomas H. Cormen',
+                            isbn: '978-0-262-03384-8',
+                            description: 'The definitive textbook on algorithms and data structures for computer science.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 11,
+                            title: 'Engineering Mathematics',
+                            author: 'B.S. Grewal',
+                            isbn: '978-81-7409-195-5',
+                            description: 'Essential mathematics textbook for engineering students covering all branches.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 12,
+                            title: 'Computer Organization and Architecture',
+                            author: 'William Stallings',
+                            isbn: '978-0-13-409266-9',
+                            description: 'Comprehensive coverage of computer organization and architecture principles.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 13,
+                            title: 'Operating System Concepts',
+                            author: 'Abraham Silberschatz',
+                            isbn: '978-1-118-06333-0',
+                            description: 'The dinosaur book - essential guide to operating system design and implementation.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 14,
+                            title: 'Database Management Systems',
+                            author: 'Raghu Ramakrishnan',
+                            isbn: '978-0-07-246563-1',
+                            description: 'Complete guide to database design, implementation, and management.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 15,
+                            title: 'Computer Networks',
+                            author: 'Andrew S. Tanenbaum',
+                            isbn: '978-0-13-212695-3',
+                            description: 'Comprehensive treatment of computer networking protocols and architectures.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 16,
+                            title: 'Artificial Intelligence: A Modern Approach',
+                            author: 'Stuart Russell',
+                            isbn: '978-0-13-604259-4',
+                            description: 'The most comprehensive AI textbook covering theory and practice.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 17,
+                            title: 'Machine Learning',
+                            author: 'Tom M. Mitchell',
+                            isbn: '978-0-07-042807-2',
+                            description: 'Introduction to machine learning algorithms and their applications.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 18,
+                            title: 'Web Development with Node and Express',
+                            author: 'Ethan Brown',
+                            isbn: '978-1-491-94930-6',
+                            description: 'Modern web development using Node.js and Express framework.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 19,
+                            title: 'Python Programming: An Introduction',
+                            author: 'John Zelle',
+                            isbn: '978-1-59028-241-1',
+                            description: 'Introduction to computer science and programming using Python.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 20,
+                            title: 'Java: The Complete Reference',
+                            author: 'Herbert Schildt',
+                            isbn: '978-1-259-58551-6',
+                            description: 'Comprehensive guide to Java programming language and APIs.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 21,
+                            title: 'Algorithm Design',
+                            author: 'Kleinberg & Tardos',
+                            isbn: '978-0-321-29535-4',
+                            description: 'Comprehensive introduction to algorithm design techniques and analysis.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 22,
+                            title: 'Software Engineering',
+                            author: 'Ian Sommerville',
+                            isbn: '978-0-13-705346-9',
+                            description: 'Complete guide to software engineering principles and practices.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 23,
+                            title: 'Computer Graphics',
+                            author: 'Donald Hearn',
+                            isbn: '978-0-13-149970-5',
+                            description: 'Principles and practice of computer graphics programming.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 24,
+                            title: 'Theory of Computation',
+                            author: 'Michael Sipser',
+                            isbn: '978-1-133-18779-0',
+                            description: 'Introduction to the theory of computation and automata.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 25,
+                            title: 'Compiler Design',
+                            author: 'Alfred V. Aho',
+                            isbn: '978-0-321-48681-3',
+                            description: 'Principles, techniques, and tools for compiler design.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 26,
+                            title: 'Cloud Computing',
+                            author: 'Thomas Erl',
+                            isbn: '978-0-13-702050-8',
+                            description: 'Complete guide to cloud computing concepts and patterns.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 27,
+                            title: 'Cybersecurity Essentials',
+                            author: 'Keith Strassberg',
+                            isbn: '978-0-7897-4532-1',
+                            description: 'Fundamental concepts of cybersecurity and network protection.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 28,
+                            title: 'Data Mining',
+                            author: 'Jiawei Han',
+                            isbn: '978-0-12-381479-1',
+                            description: 'Concepts and techniques for data mining and knowledge discovery.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 29,
+                            title: 'Blockchain Technology',
+                            author: 'Andreas Antonopoulos',
+                            isbn: '978-1-491-90474-3',
+                            description: 'Comprehensive guide to blockchain technology and applications.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 30,
+                            title: 'Internet of Things',
+                            author: 'David Hanes',
+                            isbn: '978-1-58714-346-8',
+                            description: 'Complete guide to IoT architecture, protocols, and applications.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 31,
+                            title: 'Deep Learning',
+                            author: 'Ian Goodfellow',
+                            isbn: '978-0-262-03561-3',
+                            description: 'Comprehensive introduction to deep learning and neural networks.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 32,
+                            title: 'Quantum Computing',
+                            author: 'Michael Nielsen',
+                            isbn: '978-1-107-00217-3',
+                            description: 'Introduction to quantum computing and quantum information.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 33,
+                            title: 'Robotics',
+                            author: 'John Craig',
+                            isbn: '978-0-13-348979-8',
+                            description: 'Introduction to robotics: mechanics and control.',
+                            status: 'available',
+                            category: 'technical'
+                        },
+                        {
+                            id: 34,
+                            title: 'Big Data Analytics',
+                            author: 'E. Alpaydin',
+                            isbn: '978-0-262-03401-2',
+                            description: 'Machine learning and big data analytics techniques.',
+                            status: 'borrowed',
+                            category: 'technical'
+                        },
+                        {
+                            id: 35,
+                            title: 'Mobile App Development',
+                            author: 'Bill Phillips',
+                            isbn: '978-0-13-419143-1',
+                            description: 'Complete guide to Android mobile application development.',
+                            status: 'available',
+                            category: 'technical'
+                        }
+                    ];
+                    setBooks(sampleBooks);
+                    localStorage.setItem('libraryBooks', JSON.stringify(sampleBooks));
+                }
+                setLoading(false);
+            };
+
+            const filterBooks = () => {
+                let filtered = books;
+
+                // Filter by view (status)
+                if (currentView !== 'all') {
+                    filtered = filtered.filter(book => book.status === currentView);
+                }
+
+                // Filter by category
+                if (categoryFilter !== 'all') {
+                    filtered = filtered.filter(book => book.category === categoryFilter);
+                }
+
+                // Filter by search term
+                if (searchTerm) {
+                    filtered = filtered.filter(book =>
+                        book.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        book.author.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        book.isbn.includes(searchTerm)
+                    );
+                }
+
+                setFilteredBooks(filtered);
+                updateStats();
+            };
+
+            const updateStats = () => {
+                const total = books.length;
+                const available = books.filter(book => book.status === 'available').length;
+                const borrowed = books.filter(book => book.status === 'borrowed').length;
+
+                document.getElementById('totalBooks').textContent = total;
+                document.getElementById('availableBooks').textContent = available;
+                document.getElementById('borrowedBooks').textContent = borrowed;
+            };
+
+            const getCategoryColor = (category) => {
+                const colors = {
+                    technical: '#667eea',
+                    fiction: '#28a745',
+                    classics: '#ffc107'
+                };
+                return colors[category] || '#6c757d';
+            };
+
+            const BookCard = ({ book }) => (
+                <div className="book-card">
+                    <div className="book-header">
+                        <div className="book-category" style={{ backgroundColor: getCategoryColor(book.category) }}>
+                            {book.category}
+                        </div>
+                        <div className={`book-status ${book.status}`}>
+                            {book.status === 'available' ? '✅ Available' : '📖 Borrowed'}
+                        </div>
+                    </div>
+                    <div className="book-content">
+                        <h3 className="book-title">{book.title}</h3>
+                        <p className="book-author">by {book.author}</p>
+                        <p className="book-isbn">ISBN: {book.isbn}</p>
+                        <p className="book-description">{book.description}</p>
+                    </div>
+                    <div className="book-actions">
+                        <button className="btn-primary" onClick={() => window.location.href='index.html'}>
+                            <i className="fas fa-edit"></i> Manage
+                        </button>
+                        <button className={`btn-secondary ${book.status === 'available' ? 'btn-borrow' : 'btn-return'}`}>
+                            {book.status === 'available' ? '📖 Borrow' : '↩️ Return'}
+                        </button>
+                    </div>
+                </div>
+            );
+
+            if (loading) {
+                return (
+                    <div className="loading">
+                        <i className="fas fa-spinner fa-spin"></i>
+                        <p>Loading books...</p>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="books-grid">
+                    {filteredBooks.length === 0 ? (
+                        <div className="empty-state">
+                            <i className="fas fa-book-open"></i>
+                            <h3>No books found</h3>
+                            <p>Try adjusting your filters or search terms</p>
+                        </div>
+                    ) : (
+                        filteredBooks.map(book => <BookCard key={book.id} book={book} />)
+                    )}
+                </div>
+            );
+        };
+
+        ReactDOM.render(<BooksCollection />, document.getElementById('booksContainer'));
+
+        // Tab switching
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const searchInput = document.getElementById('searchInput');
+            const categoryFilter = document.getElementById('categoryFilter');
+
+            tabButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tabButtons.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const view = btn.dataset.view;
+                    window.currentView = view;
+                    // Trigger re-render
+                    const event = new Event('viewChange');
+                    document.dispatchEvent(event);
+                });
+            });
+
+            searchInput.addEventListener('input', (e) => {
+                window.searchTerm = e.target.value;
+                const event = new Event('searchChange');
+                document.dispatchEvent(event);
+            });
+
+            categoryFilter.addEventListener('change', (e) => {
+                window.categoryFilter = e.target.value;
+                const event = new Event('categoryChange');
+                document.dispatchEvent(event);
+            });
+
+            // Mobile menu
+            const hamburger = document.querySelector('.hamburger');
+            const navMenu = document.querySelector('.nav-menu');
+            
+            hamburger.addEventListener('click', () => {
+                hamburger.classList.toggle('active');
+                navMenu.classList.toggle('active');
+            });
+        });
+    </script>
+</body>
+</html>
